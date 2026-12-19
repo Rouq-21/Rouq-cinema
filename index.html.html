@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rouq Cinema Tickets</title>
+<meta name="claude:search" content="A cinema ticketing web app. Browse movies, pick a showtime, choose seats on a seat map, pick adult, student or child tickets with discounts, and get a booking code. Bookings are kept on this device and can be cancelled. Styled like ticket stubs. Similar to a movie theater booking page.">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202b;--muted:#5b6876;--line:#cfd6de;--accent:#8e2a3c;--accent-ink:#fff;--seat:#b9d1cc;--seat-ink:#16202b;--taken:#9aa3ad;--pick:#d9a441;--screen:#c7ced6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--ink:#eaeef2;--muted:#9aa7b4;--line:#2d3743;--accent:#d4647a;--accent-ink:#16202b;--seat:#3d6660;--seat-ink:#eaeef2;--taken:#3a424c;--pick:#e3b04f;--screen:#3a4552}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b222b;--ink:#eaeef2;--muted:#9aa7b4;--line:#2d3743;--accent:#d4647a;--accent-ink:#16202b;--seat:#3d6660;--seat-ink:#eaeef2;--taken:#3a424c;--pick:#e3b04f;--screen:#3a4552}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:1.5rem;color:var(--accent)}
+nav{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:40px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:980px;margin:0 auto;padding:20px}
+.sub{color:var(--muted);margin:4px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.stub{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.stub{min-height:150px}.stub .art{width:96px;flex:none;position:relative;background:#222;border-right:2px dashed var(--bg)}.stub .art svg{position:absolute;inset:0;width:100%;height:100%}.show{display:flex;gap:14px;align-items:center;margin-bottom:16px}.show .poster{width:64px;flex:none;border-radius:8px;overflow:hidden}.show .poster svg{display:block;width:100%;height:auto}
+.stub .info{padding:14px;flex:1;min-width:0}
+.stub h3{font-size:1.1rem}
+.stub p{margin:2px 0 10px;color:var(--muted);font-size:.9rem}
+.times{display:flex;gap:6px;flex-wrap:wrap}
+.times button{padding:4px 10px;min-height:34px}
+.back{margin-bottom:14px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:24px}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+.screen{height:10px;border-radius:50% 50% 0 0/100% 100% 0 0;background:var(--screen);margin:6px 12% 4px}
+.screenlabel{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:14px}
+.map{display:flex;flex-direction:column;gap:6px;align-items:center;overflow-x:auto;padding:4px}
+.row{display:flex;gap:6px;align-items:center}
+.rl{width:18px;color:var(--muted);font-size:.85rem;text-align:center}
+.seat{width:34px;height:32px;min-height:0;padding:0;border-radius:8px 8px 4px 4px;background:var(--seat);color:var(--seat-ink);border:0;font-size:.75rem}
+.seat.taken{background:var(--taken);cursor:not-allowed;opacity:.6}
+.seat.picked{background:var(--pick);color:#16202b;font-weight:700}
+.aisle{width:16px}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:14px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;align-self:start}
+.panel h3{margin-bottom:10px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.line select{min-height:36px}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem;margin:12px 0}
+label{display:block;font-size:.9rem;margin:10px 0 4px}
+input[type=text]{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.msg{min-height:1.4em;color:var(--accent);font-size:.9rem;margin:8px 0 0}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions .primary{flex:1}
+.ticket{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:14px}
+.ticket .code{font:700 1.4rem Georgia,serif;color:var(--accent);letter-spacing:.04em}
+.ticket ul{margin:8px 0;padding-left:18px}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+footer{max-width:980px;margin:10px auto 30px;padding:0 20px;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rouq Cinema</h1>
+  <nav><button id="navMovies">Now showing</button><button id="navBookings">My bookings</button></nav>
+</header>
+<main id="app"></main>
+<footer>Layers in this app: domain (Movie, Seat), factory (TicketFactory), strategy (pricing), command (seat selection with undo), repository (saved bookings), ui (render functions).</footer>
+
+<script>
+"use strict";
+/* ===== DOMAIN ===== */
+class Movie{constructor(id,title,genre,mins,color,motif){this.id=id;this.title=title;this.genre=genre;this.mins=mins;this.color=color;this.motif=motif;}}
+/* poster art drawn as inline SVG: scene per movie plus title band */
+function poster(m){
+  let s=0;for(const ch of m.id)s=(s*31+ch.charCodeAt(0))>>>0;
+  const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+  const id=m.id;
+  const stars=(n,y)=>{let o="";for(let i=0;i<n;i++)o+='<circle cx="'+(rnd()*120).toFixed(1)+'" cy="'+(rnd()*y).toFixed(1)+'" r="'+(0.4+rnd()*0.9).toFixed(1)+'" fill="#fff" opacity="'+(0.4+rnd()*0.6).toFixed(2)+'"/>';return o;};
+  const city=(list,base,fills,lit)=>{let o="";list.forEach(([x,top,w],i)=>{o+='<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(base-top)+'" fill="'+fills[i%fills.length]+'"/>';for(let y=top+4;y<base-4;y+=6)for(let wx=x+3;wx<x+w-3;wx+=5)if(rnd()<lit)o+='<rect x="'+wx+'" y="'+y+'" width="2.4" height="3" fill="#ffd36b"/>';});return o;};
+  const grad=(a,b)=>'<defs><linearGradient id="g'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><rect width="120" height="170" fill="url(#g'+id+')"/>';
+  const heroes=()=>{
+    let o='<path d="M0 126l6-6 8 4 10-8 12 6 12-5 14 7 12-6 14 6 12-4 10 6v20H0z" fill="#0d0a10"/>';
+    [[16,3],[34,4],[60,5],[86,4],[104,3]].forEach(([x,k])=>{
+      o+='<g fill="#0d0a10"><circle cx="'+x+'" cy="'+(112-k*2)+'" r="'+(1.6+k*0.3)+'"/><path d="M'+(x-k)+' 126L'+(x-k*0.6)+' '+(116-k*2)+'L'+(x+k*0.6)+' '+(116-k*2)+'L'+(x+k)+' 126z"/><path d="M'+(x-k*0.6)+' '+(116-k*2)+'L'+(x-k*2)+' 126H'+(x-k)+'z" opacity=".8"/></g>';
+    });
+    return o;
+  };
+  const A={
+    burst:()=>grad("#3a0d14","#0d0a10")
+      +'<circle cx="60" cy="62" r="56" fill="#c0392b" opacity=".35"/><circle cx="60" cy="62" r="38" fill="#ff9f43" opacity=".35"/>'+stars(28,110)
+      +'<g fill="none" stroke="#ffe08a"><circle cx="60" cy="62" r="46" stroke-width="1.5" stroke-dasharray="10 6" opacity=".7"/><circle cx="60" cy="62" r="32" stroke-width="2.5"/><circle cx="60" cy="62" r="20" stroke-width="1.5" stroke-dasharray="3 3"/></g>'
+      +'<polygon points="68,20 45,66 59,66 51,106 81,55 65,55" fill="#fff"/>'+heroes(),
+    city:()=>grad("#3b4d6b","#0d1117")+stars(14,40)
+      +'<circle cx="86" cy="34" r="20" fill="#f4e9c8"/><path d="M86 26l-13-6 3 10-7 5 10 0 3 9 4-6 4 6 3-9 10 0-7-5 3-10z" fill="#12161c"/>'
+      +'<polygon points="14,130 48,0 74,0 26,130" fill="#fff" opacity=".1"/>'
+      +city([[0,88,20],[18,64,18],[34,100,16],[48,54,22],[68,82,18],[84,60,20],[102,92,18]],130,["#0e131b","#161e2a"],0.3),
+    spiral:()=>grad("#4a3a7a","#171226")+stars(18,50)
+      +'<g transform="translate(0,130) scale(1,-1)" opacity=".75">'+city([[4,100,16],[22,84,18],[42,104,14],[58,90,20],[80,98,16],[98,86,18]],130,["#1d1a33","#2a2547"],0.25)+'</g>'
+      +city([[0,94,18],[18,78,20],[40,100,14],[56,84,22],[80,96,16],[98,82,22]],130,["#141022","#1d1a33"],0.3)
+      +'<circle cx="60" cy="62" r="18" fill="#ffd36b" opacity=".25"/><ellipse cx="60" cy="66" rx="9" ry="4" fill="#d9dee5"/><path d="M51 66l9 14 9-14z" fill="#aeb6c0"/><rect x="59" y="48" width="2" height="18" fill="#d9dee5"/><circle cx="60" cy="47" r="2.5" fill="#ff7a9c"/>',
+    planets:()=>'<rect width="120" height="170" fill="#05070d"/>'+stars(70,128)
+      +'<defs><radialGradient id="d'+id+'" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#ffcf70"/><stop offset="1" stop-color="#c0561b" stop-opacity="0"/></radialGradient></defs>'
+      +'<ellipse cx="60" cy="64" rx="56" ry="14" fill="url(#d'+id+')" transform="rotate(-14 60 64)"/>'
+      +'<ellipse cx="60" cy="64" rx="50" ry="3.5" fill="none" stroke="#ffe7b0" stroke-width="1.2" transform="rotate(-14 60 64)" opacity=".8"/>'
+      +'<ellipse cx="60" cy="64" rx="26" ry="34" fill="none" stroke="#ffcf70" stroke-width="2.5" opacity=".7"/><circle cx="60" cy="64" r="20" fill="#000"/>'
+      +'<polygon points="90,112 100,109 103,113 96,116" fill="#c9d6df"/><circle cx="22" cy="108" r="9" fill="#2f5d8a"/><path d="M15 105q7-5 14 0" stroke="#bfe5ff" fill="none" opacity=".6"/>',
+    robot:()=>grad("#3f9ad8","#bfe3f7")
+      +'<g fill="#fff" opacity=".95"><ellipse cx="26" cy="30" rx="14" ry="6"/><ellipse cx="36" cy="26" rx="10" ry="6"/><ellipse cx="92" cy="48" rx="16" ry="6"/><ellipse cx="82" cy="44" rx="9" ry="5"/><ellipse cx="60" cy="86" rx="14" ry="5"/></g>'
+      +'<rect y="108" width="120" height="22" fill="#9c6a3a"/>'
+      +'<rect x="8" y="88" width="22" height="22" fill="#e8546b"/><rect x="30" y="96" width="16" height="14" fill="#3f7fd8"/><rect x="14" y="68" width="18" height="20" fill="#ffd36b"/>'
+      +'<text x="19" y="104" font-family="Georgia,serif" font-size="14" font-weight="700" fill="#fff">A</text><text x="34" y="107" font-family="Georgia,serif" font-size="11" font-weight="700" fill="#fff">B</text>'
+      +'<ellipse cx="88" cy="106" rx="22" ry="5" fill="#8a5a2b"/><path d="M74 106q2-22 14-22t14 22z" fill="#a8723a"/><rect x="75" y="100" width="26" height="3" fill="#5b3a1a"/>'
+      +'<circle cx="58" cy="100" r="9" fill="#e8546b"/><path d="M50 98q8 4 16 0" stroke="#fff" fill="none" stroke-width="1.5"/>'
+      +'<polygon points="60,38 63,46 72,46 65,51 68,60 60,55 52,60 55,51 48,46 57,46" fill="#ffd36b" stroke="#c0762a"/>',
+    train:()=>grad("#0f2b3a","#1b5e6e")+stars(24,60)
+      +'<circle cx="26" cy="26" r="13" fill="#f4e9c8"/>'
+      +'<g fill="#171a24"><rect x="52" y="50" width="52" height="10"/><rect x="58" y="38" width="40" height="12"/><rect x="64" y="28" width="28" height="10"/><rect x="72" y="60" width="12" height="46"/><rect x="56" y="60" width="44" height="40"/></g>'
+      +'<g fill="#c0392b"><path d="M46 52l32-14 32 14z"/><path d="M54 40l24-12 24 12z"/><path d="M62 30l16-10 16 10z"/></g>'
+      +'<g fill="#ffb347"><circle cx="60" cy="72" r="2.2"/><circle cx="70" cy="72" r="2.2"/><circle cx="86" cy="72" r="2.2"/><circle cx="96" cy="72" r="2.2"/><circle cx="60" cy="86" r="2.2"/><circle cx="96" cy="86" r="2.2"/></g>'
+      +'<rect y="104" width="120" height="26" fill="#0b3b4a"/><g stroke="#ffb347" stroke-width="1" opacity=".5"><path d="M56 108h14M80 108h22M60 114h20M84 118h14"/></g>'
+      +'<rect x="6" y="94" width="40" height="7" fill="#d9dee5"/><g fill="#ffd36b"><rect x="9" y="96" width="5" height="3"/><rect x="17" y="96" width="5" height="3"/><rect x="25" y="96" width="5" height="3"/><rect x="33" y="96" width="5" height="3"/></g>'
+      +'<path d="M0 102h120" stroke="#c9ced6" stroke-width="1"/>',
+    garden:()=>grad("#e8793a","#2a1a12")
+      +'<circle cx="60" cy="70" r="22" fill="#ffd36b" opacity=".9"/>'
+      +'<g fill="#0d1a12"><ellipse cx="62" cy="98" rx="22" ry="10"/><path d="M74 94L86 38l7 3-8 56z"/><ellipse cx="94" cy="39" rx="7" ry="3.6"/><path d="M42 96L8 110l34-4z"/><rect x="46" y="104" width="5" height="22"/><rect x="54" y="106" width="5" height="20"/><rect x="68" y="106" width="5" height="20"/><rect x="76" y="104" width="5" height="22"/>'
+      +'<path d="M0 130V94Q6 84 20 80Q12 98 14 130zM120 130V90Q112 76 94 72Q106 92 100 130zM0 60Q14 62 28 76Q10 70 0 74zM120 50Q108 52 98 64Q112 62 120 64z"/></g><rect y="124" width="120" height="6" fill="#0d1a12"/>',
+    jet:()=>grad("#2d4f86","#f08a3c")
+      +'<circle cx="86" cy="96" r="20" fill="#ffd36b" opacity=".9"/>'
+      +'<g fill="#fff" opacity=".55"><ellipse cx="22" cy="94" rx="24" ry="3"/><ellipse cx="96" cy="108" rx="26" ry="3"/><ellipse cx="40" cy="112" rx="30" ry="2.5"/></g>'
+      +'<path d="M0 130V112l18-12 14 8 18-14 16 12 18-10 20 14 16-8v28z" fill="#2a2f4a"/>'
+      +'<path d="M16 118Q50 100 70 70" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>'
+      +'<g transform="rotate(-28 66 62)"><path d="M66 22l7 34 30 20v7l-31-7-3 18 9 7v5l-12-3-12 3v-5l9-7-3-18-31 7v-7l30-20z" fill="#d9dee5"/><ellipse cx="66" cy="36" rx="3" ry="7" fill="#2d4f86"/></g>'
+  };
+  const lines=[""];
+  m.title.toUpperCase().split(" ").forEach(w=>{const l=lines[lines.length-1];if(l&&(l+" "+w).length>12)lines.push(w);else lines[lines.length-1]=l?l+" "+w:w;});
+  const fs=lines.length>2?9:lines.length===2?11:13, y0=lines.length>2?139:lines.length===2?142:146;
+  const txt=lines.map((l,i)=>'<text x="60" y="'+(y0+i*(fs+1.5))+'" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="'+fs+'" fill="#fff" letter-spacing=".6">'+esc(l)+'</text>').join("");
+  return '<svg viewBox="0 0 120 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Poster for '+esc(m.title)+'">'
+    +A[m.motif]()+'<rect y="126" width="120" height="44" fill="#000" opacity=".6"/>'+txt
+    +'<text x="60" y="166" text-anchor="middle" font-family="system-ui,sans-serif" font-size="5.5" fill="#ffd36b" letter-spacing="1">'+esc(m.genre.toUpperCase()+" \u00b7 "+m.mins+" MIN")+'</text></svg>';
+}
+const MOVIES=[
+  new Movie("r1","Avengers: Doomsday","Action",165,"#7a1f1f","burst"),
+  new Movie("r2","The Dark Knight","Action",152,"#27323f","city"),
+  new Movie("r3","Inception","Sci-Fi",148,"#2c4a6e","spiral"),
+  new Movie("r4","Interstellar","Sci-Fi",169,"#1f3b5a","planets"),
+  new Movie("r5","Toy Story","Animation",81,"#c0762a","robot"),
+  new Movie("r6","Spirited Away","Animation",125,"#1f7a8c","train"),
+  new Movie("r7","Jurassic Park","Adventure",127,"#2f6b3f","garden"),
+  new Movie("r8","Top Gun: Maverick","Action",130,"#3a5a8c","jet")
+];
+const SHOWTIMES=["14:00","17:30","20:45"];
+const ROWS=["A","B","C","D","E","F"], COLS=8;
+const basePrice=time=>time==="20:45"?14:12;
+const showKey=(movieId,time)=>movieId+"@"+time;
+
+/* ===== STRATEGY: one pricing rule per ticket type ===== */
+const PricingStrategies={
+  adult:{label:"Adult",apply:p=>p},
+  student:{label:"Student (20% off)",apply:p=>p*0.8},
+  child:{label:"Child (50% off)",apply:p=>p*0.5}
+};
+
+/* ===== FACTORY: builds a ticket of the requested type ===== */
+class TicketFactory{
+  static create(type,seat,base){
+    const s=PricingStrategies[type];
+    return {type,seat,price:Math.round(s.apply(base)*100)/100};
+  }
+}
+
+/* ===== REPOSITORY: hides where bookings are stored ===== */
+class BookingRepository{
+  constructor(){this.mem=[];}
+  all(){try{const raw=localStorage.getItem("marquee-bookings");return raw?JSON.parse(raw):[];}catch(e){return this.mem;}}
+  saveAll(list){this.mem=list;try{localStorage.setItem("marquee-bookings",JSON.stringify(list));}catch(e){}}
+  add(b){const l=this.all();l.push(b);this.saveAll(l);}
+  remove(code){this.saveAll(this.all().filter(b=>b.code!==code));}
+  takenSeats(key){const t=new Set();this.all().filter(b=>b.key===key).forEach(b=>b.tickets.forEach(x=>t.add(x.seat)));return t;}
+}
+
+/* ===== COMMAND: seat selection that can be undone ===== */
+class ToggleSeatCommand{
+  constructor(sel,seat){this.sel=sel;this.seat=seat;this.wasPicked=sel.has(seat);}
+  execute(){this.wasPicked?this.sel.delete(this.seat):this.sel.set(this.seat,"adult");}
+  undo(){this.wasPicked?this.sel.set(this.seat,"adult"):this.sel.delete(this.seat);}
+}
+class CommandHistory{
+  constructor(){this.stack=[];}
+  run(c){c.execute();this.stack.push(c);}
+  undo(){const c=this.stack.pop();if(c){c.undo();return true;}return false;}
+}
+
+/* ===== APP STATE ===== */
+const repo=new BookingRepository();
+const state={view:"movies",movie:null,time:null,selected:new Map(),history:new CommandHistory(),msg:"",last:null};
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+n.toFixed(2);
+
+function total(){
+  const base=basePrice(state.time);
+  let sum=0;state.selected.forEach((type,seat)=>{sum+=TicketFactory.create(type,seat,base).price;});
+  return Math.round(sum*100)/100;
+}
+function go(view){state.view=view;state.msg="";render();window.scrollTo(0,0);}
+function openShow(movieId,time){
+  state.movie=MOVIES.find(m=>m.id===movieId);state.time=time;
+  state.selected=new Map();state.history=new CommandHistory();state.view="seats";state.msg="";render();window.scrollTo(0,0);
+}
+
+/* ===== UI ===== */
+function render(){
+  if(state.view==="movies")return renderMovies();
+  if(state.view==="seats")return renderSeats();
+  if(state.view==="done")return renderDone();
+  return renderBookings();
+}
+
+function renderMovies(){
+  app.innerHTML=`<h2>Now showing</h2><p class="sub">Pick a showtime to choose your seats. Evening shows cost $14, other shows $12. Posters are original drawings, not official artwork.</p>
+  <div class="grid">${MOVIES.map(m=>`
+    <article class="stub">
+      <div class="art">${poster(m)}</div>
+      <div class="info"><h3>${esc(m.title)}</h3><p>${esc(m.genre)}, ${m.mins} min</p>
+      <div class="times">${SHOWTIMES.map(t=>`<button data-m="${m.id}" data-t="${t}" aria-label="${esc(m.title)} at ${t}">${t}</button>`).join("")}</div></div>
+    </article>`).join("")}</div>`;
+  app.querySelectorAll(".times button").forEach(b=>b.onclick=()=>openShow(b.dataset.m,b.dataset.t));
+}
+
+function renderSeats(){
+  const key=showKey(state.movie.id,state.time), taken=repo.takenSeats(key);
+  const rows=ROWS.map(r=>{
+    let h=`<div class="row"><span class="rl">${r}</span>`;
+    for(let c=1;c<=COLS;c++){
+      const id=r+c, isTaken=taken.has(id)||preTaken(key,id), picked=state.selected.has(id);
+      if(c===COLS/2+1)h+=`<span class="aisle"></span>`;
+      h+=`<button class="seat${isTaken?" taken":""}${picked?" picked":""}" data-s="${id}" ${isTaken?"disabled":""} aria-label="Seat ${id}${isTaken?", taken":picked?", selected":", available"}" aria-pressed="${picked}">${c}</button>`;
+    }
+    return h+`</div>`;
+  }).join("");
+  const base=basePrice(state.time);
+  const lines=[...state.selected.entries()].sort().map(([seat,type])=>`
+    <div class="line"><span>Seat ${seat}</span>
+      <select data-seat="${seat}" aria-label="Ticket type for seat ${seat}">${Object.entries(PricingStrategies).map(([k,v])=>`<option value="${k}"${k===type?" selected":""}>${v.label}</option>`).join("")}</select>
+      <strong>${money(TicketFactory.create(type,seat,base).price)}</strong></div>`).join("");
+  app.innerHTML=`<button class="back" id="back">Back to movies</button>
+  <div class="show"><div class="poster">${poster(state.movie)}</div><div><h2>${esc(state.movie.title)}</h2><p class="sub" style="margin:4px 0 0">${state.time} show, ${money(base)} per adult ticket</p></div></div>
+  <div class="layout"><section>
+    <div class="screen"></div><div class="screenlabel">Screen</div>
+    <div class="map">${rows}</div>
+    <div class="legend"><span><i style="background:var(--seat)"></i>Available</span><span><i style="background:var(--pick)"></i>Your seats</span><span><i style="background:var(--taken)"></i>Taken</span></div>
+  </section>
+  <aside class="panel"><h3>Your tickets</h3>
+    ${lines||`<div class="empty" style="padding:16px 0">Select a seat to start.</div>`}
+    <div class="total"><span>Total</span><span>${money(total())}</span></div>
+    <label for="nm">Name for the booking</label><input type="text" id="nm" autocomplete="name" maxlength="40">
+    <div class="msg" role="status">${esc(state.msg)}</div>
+    <div class="actions"><button id="undo">Undo</button><button class="primary" id="buy">Confirm booking</button></div>
+  </aside></div>`;
+  app.querySelectorAll(".seat:not(.taken)").forEach(b=>b.onclick=()=>{state.history.run(new ToggleSeatCommand(state.selected,b.dataset.s));state.msg="";keepName(renderSeats);});
+  app.querySelectorAll("select[data-seat]").forEach(s=>s.onchange=()=>{state.selected.set(s.dataset.seat,s.value);keepName(renderSeats);});
+  document.getElementById("undo").onclick=()=>{state.msg=state.history.undo()?"":"Nothing to undo.";keepName(renderSeats);};
+  document.getElementById("back").onclick=()=>go("movies");
+  document.getElementById("buy").onclick=confirmBooking;
+  if(window.__name)document.getElementById("nm").value=window.__name;
+}
+function keepName(fn){const n=document.getElementById("nm");if(n)window.__name=n.value;fn();}
+
+/* some seats are always sold, so the map looks lived in */
+function preTaken(key,id){let h=0;for(const ch of key+id)h=(h*31+ch.charCodeAt(0))>>>0;return h%7===0;}
+
+function confirmBooking(){
+  const name=document.getElementById("nm").value.trim();
+  if(state.selected.size===0){state.msg="Select at least one seat.";return keepName(renderSeats);}
+  if(!name){state.msg="Enter a name for the booking.";return keepName(renderSeats);}
+  const base=basePrice(state.time);
+  const tickets=[...state.selected.entries()].sort().map(([seat,type])=>TicketFactory.create(type,seat,base));
+  const code="RQ-"+Math.random().toString(36).slice(2,7).toUpperCase();
+  const booking={code,name,key:showKey(state.movie.id,state.time),title:state.movie.title,time:state.time,tickets,total:total()};
+  repo.add(booking);state.last=booking;window.__name="";go("done");
+}
+
+function ticketCard(b,cancel){
+  return `<article class="ticket"><div class="code">${esc(b.code)}</div>
+  <h3>${esc(b.title)}, ${esc(b.time)}</h3><p class="sub" style="margin:2px 0">Booked by ${esc(b.name)}</p>
+  <ul>${b.tickets.map(t=>`<li>Seat ${esc(t.seat)}, ${PricingStrategies[t.type].label.split(" (")[0]}, ${money(t.price)}</li>`).join("")}</ul>
+  <strong>Total ${money(b.total)}</strong>
+  ${cancel?`<div class="actions"><button data-c="${esc(b.code)}">Cancel booking</button></div>`:""}</article>`;
+}
+function renderDone(){
+  app.innerHTML=`<h2>You’re booked</h2><p class="sub">Show this code at the door.</p>${ticketCard(state.last,false)}
+  <div class="actions"><button id="more">Book another movie</button><button class="primary" id="mine">View my bookings</button></div>`;
+  document.getElementById("more").onclick=()=>go("movies");document.getElementById("mine").onclick=()=>go("bookings");
+}
+function renderBookings(){
+  const list=repo.all();
+  app.innerHTML=`<h2>My bookings</h2><p class="sub">Cancelling a booking frees its seats.</p>`+
+    (list.length?list.map(b=>ticketCard(b,true)).join(""):`<div class="empty">No bookings yet. Pick a movie to get started.</div>`);
+  app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{repo.remove(b.dataset.c);renderBookings();});
+}
+
+document.getElementById("navMovies").onclick=()=>go("movies");
+document.getElementById("navBookings").onclick=()=>go("bookings");
+render();
+</script>
+</body>
+</html>
